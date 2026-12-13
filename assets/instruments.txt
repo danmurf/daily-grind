@@ -1,0 +1,108 @@
+Daily Grind instrument recordings
+
+These 53 notes and drum hits were selected from the Keyboardia instrument collection.
+https://github.com/adewale/keyboardia/tree/main/app/public/instruments
+https://github.com/adewale/keyboardia/blob/main/app/public/instruments/LICENSE.md
+
+For Daily Grind, the recordings were converted to mono, trimmed, filtered,
+levelled, faded out and packed as a 24 kHz 16-bit FLAC. The playback map
+in bank.js includes tuning corrections. Original sources and file names
+in the collection are listed below.
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+University of Iowa Electronic Music Studios (Steinway grand, MIS)
+https://theremin.music.uiowa.edu/MISpiano.html
+Free for any projects, without restrictions
+  C3-pp.mp3
+  F3-pp.mp3
+  C4-pp.mp3
+  F4-pp.mp3
+  C5-pp.mp3
+  C3-mf.mp3
+  F3-mf.mp3
+  C4-mf.mp3
+  F4-mf.mp3
+  C5-mf.mp3
+
+Karoryfer Meatbass
+https://github.com/sfzinstruments/karoryfer.meatbass
+CC0 1.0 Universal (Public Domain)
+https://github.com/sfzinstruments/karoryfer.meatbass/blob/ac9e859564bda286ab5ec672d00ff1aa2fef2895/LICENSE
+  source-0187.m4a
+  source-0026.m4a
+  source-0091.m4a
+  source-0154.m4a
+  source-0202.m4a
+  source-0044.m4a
+  source-0107.m4a
+  source-0171.m4a
+  source-0217.m4a
+
+Karoryfer - Black and Green Guitars (Green Gretsch Anniversary)
+https://github.com/sfzinstruments/karoryfer.black-and-green-guitars
+CC0 1.0 Universal (Public Domain)
+  E3.mp3
+  E4.mp3
+  E5.mp3
+
+Versilian Community Sample Library (VCSL)
+https://github.com/sgossner/VCSL
+CC0 1.0 Universal (Public Domain)
+  A3-mf.mp3
+  E4-mf.mp3
+  B4-mf.mp3
+  F5-mf.mp3
+  C6-mf.mp3
+
+Discord GM Bank - Martin HD28 Steel String (Jeff Learman)
+https://github.com/sfzinstruments/Discord-SFZ-GM-Bank
+CC0 1.0 Universal (Public Domain)
+  Db3.wav
+  G3.wav
+  Db4.wav
+  Ab4.wav
+  D5.wav
+  Ab5.wav
+
+Virtuosity Drums by Versilian Studios & Karoryfer Samples (mid mic)
+https://github.com/sfzinstruments/virtuosity_drums
+CC0 1.0 Universal (Public Domain)
+https://github.com/sfzinstruments/virtuosity_drums/blob/9f04cf9a734527edfbb0a4eee1f674e45bbf71bc/LICENSE
+  source-0005.m4a
+  source-0006.m4a
+  source-0009.m4a
+  source-0005.m4a
+  source-0004.m4a
+  source-0016.m4a
+  source-0005.m4a
+  source-0006.m4a
+  source-0009.m4a
+  source-0004.m4a
+  source-0005.m4a
+  source-0007.m4a
+  source-0005.m4a
+  source-0006.m4a
+  source-0009.m4a
+
+Swirly Drums by Karoryfer Samples
+https://github.com/sfzinstruments/karoryfer.swirly-drums
+CC0 1.0
+  brush-hit.mp3
+  brush-hard.mp3
+
+TR-808 by Michael Fischer (1994), CC0 repackage (cp8/CP.WAV)
+https://github.com/tidalcycles/sounds-tr808-fischer
+CC0 1.0 Universal (Public Domain)
+  clap.mp3
+
+TR-808 by Michael Fischer (1994), CC0 repackage (ch8/CH.WAV)
+https://github.com/tidalcycles/sounds-tr808-fischer
+CC0 1.0 Universal (Public Domain)
+  hihat.mp3
+
+TR-808 by Michael Fischer (1994), CC0 repackage (oh8/OH50.WAV)
+https://github.com/tidalcycles/sounds-tr808-fischer
+CC0 1.0 Universal (Public Domain)
+  hihat-open.mp3

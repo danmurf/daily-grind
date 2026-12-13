@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#271521" />
+    <title>Daily Grind — Café Radio</title>
+    <link rel="icon" href="assets/cup.svg" />
+    <link rel="preload" href="assets/jersey-10.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main aria-label="Daily Grind café">
+      <div class="pan">
+        <div
+          class="scene"
+          role="img"
+          aria-label="Looking out from the coffee counter at an old market town. A barista works beside the window and a ginger cat sleeps on the books."
+        >
+          <img id="twilight" alt="" src="assets/twilight.webp" />
+          <img id="day" alt="" src="assets/day.webp" />
+          <canvas id="tint" width="1672" height="941"></canvas>
+          <canvas id="life" width="1672" height="941"></canvas>
+        </div>
+      </div>
+      <header>
+        <h1><img src="assets/cup.svg" alt="" />Daily Grind</h1>
+        <div class="tools">
+          <button
+            class="hud"
+            id="clock"
+            aria-label="Change time and weather"
+            aria-expanded="false"
+            aria-controls="settings"
+          >
+            <svg id="weather" viewBox="0 0 24 24" aria-hidden="true"></svg>
+            <time></time>
+            <svg class="arrow" viewBox="0 0 7 4"><path d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg>
+          </button>
+          <button class="hud" id="full" aria-label="Enter fullscreen" title="Fullscreen">
+            <svg viewBox="0 0 16 16">
+              <path d="M1 1h5v2H3v3H1zm14 0v5h-2V3h-3V1zM1 15v-5h2v3h3v2zm14 0h-5v-2h3v-3h2z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <section class="panel" id="settings" aria-label="Scene settings" hidden>
+        <div class="heading">Outside<button class="close" aria-label="Close settings">×</button></div>
+        <fieldset>
+          <legend>Time of day</legend>
+          <div id="times" class="options"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Weather</legend>
+          <div id="skies" class="options"></div>
+        </fieldset>
+        <label class="switch">Reduce motion<input type="checkbox" id="still" /></label>
+      </section>
+      <div class="desk">
+        <section id="stations" aria-label="Stations" class="panel" hidden>
+          <div class="heading">Stations<button class="close" aria-label="Close stations">×</button></div>
+          <div id="channels"></div>
+          <label class="switch">Shuffle stations<input type="checkbox" id="shuffle" /></label>
+        </section>
+        <section id="mixer" aria-label="Radio settings" class="panel" hidden>
+          <div class="heading">
+            Radio settings<button class="close" aria-label="Close radio settings">×</button>
+          </div>
+          <div class="level">
+            <button id="mute" aria-label="Toggle volume">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1z" />
+                <path class="sound" d="M12 6h2v2h1v4h-1v2h-2v-2h1V8h-1zm3-3h2v2h2v10h-2v2h-2v-2h2V5h-2z" />
+                <path class="silent" d="M12 7h2v2h3V7h2v2h-2v2h2v2h-2v-2h-3v2h-2v-2h2V9h-2z" />
+              </svg>
+            </button>
+            <label for="master">Volume</label>
+            <input type="range" min="0" max="100" id="master" />
+            <output id="masterVal" for="master"></output>
+          </div>
+          <label class="switch">Shuffle stations<input type="checkbox" id="mixShuffle" /></label>
+        </section>
+        <div class="radio" role="group" aria-label="Café radio">
+          <button
+            class="grille"
+            title="Radio settings"
+            aria-label="Open radio settings"
+            aria-controls="mixer"
+            aria-expanded="false"
+          ></button>
+          <div class="console">
+            <button id="display" aria-label="Choose station" aria-controls="stations" aria-expanded="false">
+              <span id="bars" aria-hidden="true"></span>
+              <span id="channel" aria-live="polite">Lo-fi Beats</span>
+              <svg class="arrow" viewBox="0 0 7 4"><path d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg>
+            </button>
+            <div class="transport">
+              <button id="prev" aria-label="Previous station" title="Previous station">
+                <svg viewBox="0 0 16 16">
+                  <path d="M2 3h2v10H2zm3 4h2V6h2V5h2V4h2V3h1v10h-1v-1h-2v-1H9v-1H7V9H5z" />
+                </svg>
+              </button>
+              <button id="play" aria-label="Play" title="Play (space)">
+                <svg viewBox="0 0 16 16">
+                  <path id="triangle" d="M4 2h2v1h2v1h2v1h2v1h2v1h1v2h-1v1h-2v1h-2v1H8v1H6v1H4z" />
+                  <path id="pause" d="M3 2h4v12H3zm7 0h4v12h-4z" />
+                </svg>
+              </button>
+              <button id="next" aria-label="Next station" title="Next station">
+                <svg viewBox="0 0 16 16">
+                  <path d="M2 3h2v10H2zm3 4h2V6h2V5h2V4h2V3h1v10h-1v-1h-2v-1H9v-1H7V9H5z" />
+                </svg>
+              </button>
+              <button
+                id="mix"
+                title="Radio settings"
+                aria-label="Radio settings"
+                aria-controls="mixer"
+                aria-expanded="false"
+              >
+                <svg viewBox="0 0 16 16"><path d="M0 3h16v2H0zm0 8h16v2H0zM3 1h3v6H3zm7 8h3v6h-3z" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="dial">
+            <label for="volume" id="volText">VOL</label>
+            <div class="knob">
+              <span></span
+              ><input
+                type="range"
+                id="volume"
+                aria-label="Master volume"
+                title="Volume"
+                min="0"
+                max="100"
+              />
+            </div>
+            <div class="marks" aria-hidden="true">− &nbsp; +</div>
+          </div>
+        </div>
+      </div>
+      <output id="error" hidden></output>
+    </main>
+  </body>
+</html>
