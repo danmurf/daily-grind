@@ -1,5 +1,9 @@
 # Daily Grind
 
+![Daily Grind café and radio](assets/screenshot.png)
+
+[Visit Daily Grind](https://danmurf.github.io/daily-grind/)
+
 An instrumental café radio and animated window seat. The site runs entirely in the browser. It composes and plays instrumental music on the visitor’s device using recorded notes, drum hits and synthesised sounds. The café and weather are visual only. It makes no requests to music, geolocation or weather services.
 
 ## Run locally
