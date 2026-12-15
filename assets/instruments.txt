@@ -1,6 +1,6 @@
 Daily Grind instrument recordings
 
-These 53 notes and drum hits were selected from the Keyboardia instrument collection.
+These 81 notes and drum hits were selected from the Keyboardia instrument collection.
 https://github.com/adewale/keyboardia/tree/main/app/public/instruments
 https://github.com/adewale/keyboardia/blob/main/app/public/instruments/LICENSE.md
 
@@ -106,3 +106,51 @@ TR-808 by Michael Fischer (1994), CC0 repackage (oh8/OH50.WAV)
 https://github.com/tidalcycles/sounds-tr808-fischer
 CC0 1.0 Universal (Public Domain)
   hihat-open.mp3
+
+Karoryfer Weresax (Alto Saxophone)
+https://github.com/sfzinstruments/karoryfer.weresax
+CC0 1.0 Universal (Public Domain)
+  C4-soft.m4a
+  Gb4-soft.m4a
+  C5-soft.m4a
+  Ab5-soft.m4a
+
+VSCO 2 Community Edition (Cello & Viola Sections)
+https://github.com/sgossner/VSCO-2-CE
+CC0 1.0 Universal (Public Domain)
+  G3.mp3
+  C4.mp3
+  F4.mp3
+  A4.mp3
+  C5.mp3
+  E5.mp3
+
+FreePats Project - Drawbar Organ Emulation (setBfree)
+https://freepats.zenvoid.org/Organ/electric-organ.html
+CC0 1.0 Universal (Public Domain)
+  E3.wav
+  Gs3.wav
+  C4.wav
+  E4.wav
+  Gs4.wav
+  C5.wav
+  E5.wav
+
+VCSL (Kalimba, Kenya) — keys retuned to equal temperament (<=45 cents)
+https://github.com/sgossner/VCSL
+CC0 1.0 Universal (Public Domain)
+  B3.mp3
+  Ds4.mp3
+  Fs4.mp3
+  B4.mp3
+  Ds5.mp3
+  Fs5.mp3
+
+Versilian Community Sample Library (VCSL)
+https://github.com/sgossner/VCSL
+CC0 1.0 Universal (Public Domain)
+  G3-mf.mp3
+  B3-mf.mp3
+  F4-mf.mp3
+  C5-mf.mp3
+  G5-mf.mp3

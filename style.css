@@ -567,6 +567,7 @@ legend {
 }
 .station {
   width: 100%;
+  min-height: 44px;
   gap: 8px;
   text-align: left;
   padding: 8px;
@@ -575,7 +576,7 @@ legend {
 .station span {
   font: 18px Terminal;
   color: #e3b18d;
-  max-width: 52%;
+  width: 48%;
 }
 .station:hover,
 .options button:hover {
@@ -681,4 +682,80 @@ legend {
 .still * {
   animation: none !important;
   transition: none !important;
+}
+
+#mixBadge {
+  font:
+    1em/0.82 Jersey,
+    monospace;
+  color: #ffad67;
+}
+#stations,
+#editor {
+  display: flex;
+  flex-direction: column;
+}
+#channels,
+#genres {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #af8668 #291824;
+  min-height: 60px;
+}
+#channels {
+  position: relative;
+}
+.mixRow,
+#genres label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #694034;
+}
+#genres label {
+  padding: 9px 6px;
+  cursor: pointer;
+  border-bottom-width: 1px;
+}
+.textButton {
+  color: var(--gold);
+  padding: 8px;
+  font: 22px Terminal;
+}
+#applyMix {
+  color: var(--ink);
+  background: #ffad67;
+  margin-top: 12px;
+  padding: 8px;
+}
+#applyMix:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.panel p {
+  font: 19px/1.05 Terminal;
+  color: #e3b18d;
+  margin: 6px 0 0;
+}
+@media (max-height: 440px) {
+  .desk #editor,
+  .desk #stations {
+    max-height: calc(100dvh - 28px);
+    bottom: 0;
+    z-index: 1;
+  }
+  #editor p {
+    display: none;
+  }
+  #editor,
+  #stations {
+    padding-block: 6px;
+  }
+  .heading,
+  #applyMix {
+    margin: 0;
+  }
 }

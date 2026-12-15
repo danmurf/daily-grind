@@ -82,8 +82,21 @@
       <div class="desk">
         <section id="stations" aria-label="Stations" class="panel" hidden>
           <div class="heading">Stations<button class="close" aria-label="Close stations">×</button></div>
+          <div class="mixRow">
+            <button id="myMix" class="station">My Mix<span id="mixCount"></span></button>
+            <button class="textButton" id="editMix" aria-controls="editor" aria-expanded="false">Edit</button>
+          </div>
           <div id="channels"></div>
-          <label class="switch">Shuffle stations<input type="checkbox" id="shuffle" /></label>
+        </section>
+        <section id="editor" aria-label="Edit My Mix" class="panel" hidden>
+          <div class="heading">My Mix<button class="close" aria-label="Close mix editor">×</button></div>
+          <p>Play one full song from each genre in random order.</p>
+          <div class="mixRow">
+            <button class="textButton" id="selectAll">Select all</button>
+            <button class="textButton" id="clearAll">Clear</button>
+          </div>
+          <div id="genres"></div>
+          <button id="applyMix">Use My Mix</button>
         </section>
         <section id="mixer" aria-label="Radio settings" class="panel" hidden>
           <div class="heading">
@@ -101,7 +114,15 @@
             <input type="range" min="0" max="100" id="master" />
             <output id="masterVal" for="master"></output>
           </div>
-          <label class="switch">Shuffle stations<input type="checkbox" id="mixShuffle" /></label>
+          <label class="switch" id="awakeOption" hidden>
+            Keep screen awake<input type="checkbox" id="awake" aria-describedby="wakeStatus" />
+          </label>
+          <p id="wakeStatus" role="status" hidden></p>
+          <label class="switch">
+            Remember my settings<input type="checkbox" id="remember" aria-describedby="saveInfo" autocomplete="off" />
+          </label>
+          <p id="saveInfo">Save radio, mix and scene settings in this browser for future visits. Switch off to erase them.</p>
+          <p id="storageError" role="status" hidden></p>
         </section>
         <div class="radio" role="group" aria-label="Café radio">
           <button
@@ -114,6 +135,7 @@
           <div class="console">
             <button id="display" aria-label="Choose station" aria-controls="stations" aria-expanded="false">
               <span id="bars" aria-hidden="true"></span>
+              <span id="mixBadge" hidden>MY<br />MIX</span>
               <span id="channel" aria-live="polite">Lo-fi Beats</span>
               <svg class="arrow" viewBox="0 0 7 4"><path d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" /></svg>
             </button>
@@ -209,7 +231,7 @@
         link.onerror = () => reject(new Error('Stylesheet unavailable'))
         document.head.appendChild(link)
       })
-      const tasks = [styles, import('./main.js?v=2'), ...['twilight', 'day', 'customers', 'counter'].map(artwork)]
+      const tasks = [styles, import('./main.js?v=3'), ...['twilight', 'day', 'customers', 'counter'].map(artwork)]
       let done = 0
       Promise.all(tasks.map(task => task.then(value => {
         byId('track').setAttribute('aria-valuenow', ++done)

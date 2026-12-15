@@ -6,33 +6,88 @@ import { stations } from '../stations.js'
 import { Score } from '../score.js'
 import { Synth } from '../synth.js'
 
-test('the score evolves for multiple hours without switching the chosen station', () => {
+const silent = { note() {}, drum() {} }
+
+test('each station develops distinct pieces over eight hours of uninterrupted listening', () => {
   for (let i = 0; i < stations.length; i++) {
     const pieces = []
     const score = new Score(i, (n) => pieces.push(n))
     const instrument = {
       note(type, pitch, gain, length) {
-        assert(pitch >= 30 && pitch <= 84)
+        assert(pitch >= 30 && pitch <= 84, type + ' ' + pitch)
         assert(gain > 0 && length > 0)
       },
-      drum() {},
+      drum(type, gain) {
+        assert(type && gain > 0)
+      },
     }
     let seconds = 0
-    for (let n = 0; n < 2048 * 36; n++) seconds += score.tick(instrument)
-    assert(seconds > 2 * 3600)
-    assert.deepEqual(pieces, Array(36).fill(i))
+    const signatures = new Set()
+    while (seconds < 8 * 3600) {
+      const { bars, steps, beat, duet, form, themes } = score
+      assert.equal(new Set(Object.values(themes).map((t) => t.chart.join(' '))).size, 3)
+      const signature = JSON.stringify([score.key, beat, duet, form, themes])
+      assert(!signatures.has(signature))
+      signatures.add(signature)
+      // First tick of each piece has already run, except on initial startup.
+      if (score.bar < 0) seconds += score.tick(instrument)
+      const from = seconds
+      for (let n = 1; n < bars * steps; n++) seconds += score.tick(instrument)
+      assert.equal(score.bar, bars - 1)
+      assert.equal(score.step, steps - 1)
+      assert(seconds - from > (bars * 4 - 1) * beat)
+      seconds += score.tick(instrument)
+      assert.equal(score.bar, 0)
+      assert.notDeepEqual(score.themes.A.chart, themes.A.chart)
+      assert.notEqual(score.duet, duet)
+      assert.notEqual(score.form, form)
+    }
+    assert(pieces.length > 50)
+    assert(pieces.every((n) => n === i))
   }
 })
-test('shuffle picks a different station only at a piece boundary', () => {
+
+test('My Mix finishes every piece and exhausts the selected genres without back-to-back repeats', () => {
+  for (const mix of [[0, 8], [3, 6, 8, 9], stations.map((_, i) => i)]) {
+    const played = []
+    const score = new Score(mix[0], (n) => played.push(n))
+    score.setMix(mix)
+    for (let n = 0; n < mix.length * 6; n++) {
+      const current = score.index
+      const start = n === 0 ? 0 : 1
+      for (let step = start; step < score.bars * score.steps; step++) score.tick(silent)
+      assert.equal(played.length, n + 1)
+      score.tick(silent)
+      assert.notEqual(score.index, current)
+      assert.equal(score.bar, 0)
+      assert.equal(score.step, 0)
+    }
+    for (let n = 0; n < played.length - 1; n += mix.length)
+      assert.deepEqual(new Set(played.slice(n, n + mix.length)), new Set(mix))
+  }
+})
+
+test('each genre cycles through its instrument pairs across visits in My Mix', () => {
   const score = new Score(0)
-  const instrument = { note() {}, drum() {} }
-  score.shuffle = true
-  for (let i = 0; i < 2048; i++) score.tick(instrument)
-  assert.equal(score.index, 0)
-  score.tick(instrument)
-  assert.notEqual(score.index, 0)
-  assert.equal(score.bar, 0)
-  assert.equal(score.step, 0)
+  const mix = stations.map((_, i) => i)
+  const duets = stations.map(() => new Set())
+  score.setMix(mix)
+  for (let n = 0; n < 4 * mix.length; n++) {
+    duets[score.index].add(score.duet)
+    score.start(score.nextStation())
+  }
+  stations.forEach((style, i) => assert.deepEqual(duets[i], new Set(style.duets)))
+})
+
+test('editing or leaving My Mix replaces the pending rotation', () => {
+  const synth = new Synth(44100)
+  synth.set({ mix: [0, 2, 4] })
+  synth.set({ mix: [3, 6], station: 3 })
+  render(synth, 0.7)
+  assert.equal(synth.score.index, 3)
+  assert.equal(synth.score.nextStation(), 6)
+  synth.set({ mix: [] })
+  assert.equal(synth.score.nextStation(), 3)
 })
 function render(synth, seconds) {
   const a = new Float32Array(128),
@@ -51,9 +106,10 @@ function render(synth, seconds) {
   assert(Number.isFinite(energy))
   return { energy, stereo, peak }
 }
-test('all six station mixes produce stereo audio with headroom', () => {
+test('every station produces stereo audio with headroom without recordings', () => {
   for (let i = 0; i < stations.length; i++) {
     const s = new Synth(44100, i)
+    s.set({ volume: 1 })
     const { energy, stereo, peak } = render(s, 10)
     assert(energy > 5 && stereo > 1 && peak < 0.95)
   }
@@ -120,7 +176,7 @@ test('every station can pick up recordings during playback', () => {
   for (let i = 0; i < stations.length; i++) {
     const s = new Synth(48000, i)
     render(s, 0.25)
-    s.set({ bank })
+    s.set({ bank, volume: 1 })
     let played = 0
     const sample = s.sample.bind(s)
     s.sample = (...args) => {

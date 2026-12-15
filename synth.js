@@ -20,17 +20,42 @@ const voices = {
   upright: [0.007, 0.38, 0.21, 0.18, 0, [1, 0.68, 0.33, 0.28, 0.22, 0.14, 0.1]],
   grit: [0.013, 0.49, 0.44, 0.12, 0.001, [1, 0.37, 0.5, 0.13, 0.22, 0.09, 0.1, 0.035, 0.08]],
 }
-const trims = [1.29, 0.93, 1.04, 1.49, 0.92, 1.03]
 const bassVoices = new Set(['round', 'upright', 'grit', 'rubber', 'sub'])
 const fallback = {
   piano: 'felt',
   grand: 'felt',
+  sax: 'tine',
+  strings: 'air',
+  organ: 'chorus',
+  kalimba: 'bell',
+  marimba: 'tine',
   steel: 'pluck',
   clean: 'tine',
   vibe: 'bell',
   upright: 'upright',
 }
-const levels = { piano: 3.62, grand: 3.96, steel: 2.27, clean: 3.07, vibe: 2.27, upright: 3.35 }
+const levels = {
+  piano: 3.62,
+  grand: 3.96,
+  steel: 2.27,
+  clean: 3.07,
+  vibe: 2.27,
+  upright: 3.35,
+  sax: 2.37,
+  strings: 2.23,
+  organ: 2.45,
+  kalimba: 2.04,
+  marimba: 3.07,
+}
+const releases = {
+  upright: 0.105,
+  clean: 0.24,
+  organ: 0.128,
+  sax: 0.17,
+  strings: 1.15,
+  open: 0.06,
+  off: 0.06,
+}
 const size = 4096
 const wave = (harmonics) =>
   Float32Array.from({ length: size }, (_, i) =>
@@ -74,7 +99,8 @@ function percussion(rate) {
       rate,
       0.62,
       (t) =>
-        0.47 * decay(t, 0.116) * ring(t, 49 + 87 * Math.exp(-t * 31)) + 0.05 * noise() * decay(t, 0.006),
+        0.47 * decay(t, 0.116) * ring(1, 49 * t + 2.8 * (1 - Math.exp(-t * 31))) +
+        0.05 * noise() * decay(t, 0.006),
     ),
     snare: samples(
       rate,
@@ -113,6 +139,12 @@ function percussion(rate) {
         0.15 * decay(t, 0.112) * colour(noise(), 0.58) +
         0.16 * decay(t, 0.037) * (ring(t, 151) + 0.46 * ring(t, 691)),
     ),
+    stick: samples(
+      rate,
+      0.16,
+      (t) => 0.27 * decay(t, 0.016) * (ring(t, 472) + 0.71 * ring(t, 815) + 0.45 * noise()),
+    ),
+    shaker: samples(rate, 0.16, (t) => 0.087 * Math.min(1, t * 60) * decay(t, 0.037) * high()),
     wash: samples(rate, 2, (t) => 0.048 * decay(t, 0.31) * high()),
     hat: samples(rate, 0.18, (t) => 0.066 * decay(t, 0.022) * high()),
     ride: samples(
@@ -157,6 +189,8 @@ export class Synth {
     this.tap = 0
     this.lastL = 0
     this.lastR = 0
+    this.roomLow = 0
+    this.trim = this.score.style.mix.trim
     this.envelope = 0
     this.compression = 1
     this.sounds = percussion(rate)
@@ -172,7 +206,7 @@ export class Synth {
   set(opts) {
     if (opts.bank) this.bank = opts.bank
     if (opts.station !== undefined) this.pending = opts.station
-    if (opts.shuffle !== undefined) this.score.shuffle = opts.shuffle
+    if (opts.mix) this.score.setMix(opts.mix)
     if (opts.volume !== undefined) this.target = opts.volume
   }
   note(type, pitch, gain, duration, offset = 0, pan = 0) {
@@ -229,8 +263,7 @@ export class Synth {
       bass,
       timbre: this.score.brightness,
 
-      fm:
-        type === 'tine' ? 235 : type === 'bell' ? 190 : type === 'grit' ? 142 : type === 'rubber' ? 115 : 0,
+      fm: type === 'tine' ? 235 : type === 'bell' ? 190 : type === 'grit' ? 142 : type === 'rubber' ? 115 : 0,
       ratio: type === 'tine' ? 3.005 : type === 'bell' ? 2.71 : 2,
       drift: spread ? Math.random() * Math.PI * 2 : 0,
       wobble: 1,
@@ -246,26 +279,16 @@ export class Synth {
         if (Math.abs(option[0] - pitch) < Math.abs(source[0] - pitch)) source = option
     const [root, start, count, level] = source
     const ratio = variation < 0 ? 2 ** ((pitch - root) / 12) : speed
-    const jazz = this.score.index === 3
-    const tone =
-      variation >= 0
-        ? this.score.index === 0
-          ? 3850
-          : jazz
-            ? 5500
-            : 10000
-        : name === 'upright'
-          ? 1800
-          : name === 'vibe'
-            ? 4900
-            : jazz
-              ? 7200
-              : this.score.index === 4
-                ? 1700
-                : 3900
-    const release =
-      name === 'upright' ? 0.105 : name === 'clean' ? 0.24 : this.score.index === 5 ? 1.95 : 0.65
+    const station = this.score.index
+    const acoustic = station === 3 || station === 6
+    let tone = acoustic ? 7200 : station === 4 ? 1700 : 3900
+    if (variation >= 0) tone = station === 0 ? 3850 : acoustic ? 5500 : 10000
+    else if (name === 'clean' && station === 6) tone = 1360
+    else if (name === 'upright') tone = 1800
+    else if (name === 'vibe') tone = 4900
+    const release = releases[name] ?? (this.score.index === 5 ? 1.95 : 0.65)
     this.samples.push({
+      start,
       pos: start,
       stop: start + count - 1,
       rate: (ratio * bankRate) / this.rate,
@@ -283,11 +306,11 @@ export class Synth {
   }
   drum(type, gain, offset = 0) {
     const i = this.score.index
-    const jazz = i === 3
-    const dance = i === 1 || i === 2
+    const jazz = i === 3 || i === 6
+    const dance = i === 1 || i === 2 || i === 9
     const pitch = 0.976 + 0.046 * Math.random()
     const variation = this.hitCount[type] ?? 0
-    this.hitCount[type] = 1 - variation
+    this.hitCount[type] = (variation + 1) % (recordings[type]?.length ?? 2)
     const hit = (name, level, pan = 0, speed = 1, variant = variation, delay = 0) => {
       this.sample(name, 0, gain * level, 6, offset + delay, pan, variant, speed * pitch)
     }
@@ -295,7 +318,7 @@ export class Synth {
       this.hits.push({ data: this.sounds[name], gain: gain * amount, pos: -Math.round(offset * this.rate) })
     }
     if (type === 'kick') this.duck = jazz ? 0.045 : i === 1 ? 0.63 : i === 2 ? 0.34 : i === 4 ? 0.43 : 0.16
-    if (!this.bank) {
+    if (!this.bank || type === 'shaker' || type === 'stick') {
       electronic(type === 'open' ? 'ride' : type, 1)
       return
     }
@@ -359,6 +382,7 @@ export class Synth {
         this.fade -= 2.4 / this.rate
         if (this.fade <= 0) {
           this.score.start(this.pending)
+          if (this.score.mix) this.score.setMix(this.score.mix)
           this.pending = undefined
           this.instruments.length = 0
           this.hits.length = 0
@@ -421,7 +445,15 @@ export class Synth {
           continue
         }
         const k = v.pos | 0
-        const x = this.bank[k] + (this.bank[k + 1] - this.bank[k]) * (v.pos - k)
+        // Cubic interpolation keeps transposed attacks clear. Clamp the outer
+        // taps to this recording so a drum or adjacent note can never leak in.
+        const f = v.pos - k
+        const x0 = this.bank[Math.max(v.start, k - 1)],
+          x1 = this.bank[k]
+        const x2 = this.bank[k + 1],
+          x3 = this.bank[Math.min(v.stop, k + 2)]
+        const x =
+          x1 + 0.5 * f * (x2 - x0 + f * (2 * x0 - 5 * x1 + 4 * x2 - x3 + f * (3 * (x1 - x2) + x3 - x0)))
         v.pos += v.rate
         v.filtered += v.tone * (x - v.filtered)
         const val = v.filtered * v.amplitude
@@ -454,22 +486,22 @@ export class Synth {
         eR = this.lastR
       this.taps[this.tap] = (l + r) * 0.5 + eL * 0.22 + eR * 0.13
       this.tap = (this.tap + 1) % N
-      const send = (l + r + 0.18 * (kitL + kitR) + 0.25 * (eL + eR)) * 0.27
+      // Keep low notes out of the reverb tail, especially on long chords.
+      const input = (l + r + 0.18 * (kitL + kitR) + 0.25 * (eL + eR)) * 0.27
+      this.roomLow += (970 / this.rate) * (input - this.roomLow)
+      const send = input - this.roomLow
       const room = this.room
       const a =
         room[0].feed(send, 0.81, 0.49) + room[2].feed(send, 0.79, 0.38) + room[4].feed(send, 0.73, 0.51)
       const b =
         room[1].feed(send, 0.82, 0.43) + room[3].feed(send, 0.76, 0.42) + room[5].feed(send, 0.7, 0.52)
-      const station = this.score.index
-      const reverb = station === 5 ? 0.48 : station === 3 ? 0.17 : station === 4 ? 0.32 : 0.23
-      const echo =
-        station === 3 ? 0.044 : station === 0 ? 0.107 : station === 5 ? 0.27 : station === 1 ? 0.26 : 0.18
+      const { room: reverb, echo, trim } = this.score.style.mix
       l += eL * echo + reverb * (1.3 * this.diffuse[0].feed(a, -0.52, 1) + a * 0.52)
       r += eR * echo + reverb * (1.3 * this.diffuse[1].feed(b, -0.52, 1) + b * 0.52)
       this.volume += (this.target - this.volume) * speed
-      const trim = trims[station]
-      l = (l + kit + kitL) * trim
-      r = (r + kit + kitR) * trim
+      this.trim += (trim - this.trim) * speed
+      l = (l + kit + kitL) * this.trim
+      r = (r + kit + kitR) * this.trim
       const peak = Math.max(Math.abs(l), Math.abs(r))
       this.envelope += (peak - this.envelope) * (peak > this.envelope ? 0.012 : 0.00022)
       const target = 1 / (1 + Math.max(0, this.envelope - 0.39) * 0.9)

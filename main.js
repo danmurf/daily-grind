@@ -4,29 +4,63 @@ export { startScene } from './scene.js?v=2'
 import { updateScene } from './scene.js?v=2'
 
 const $ = (id) => document.getElementById(id)
+const allGenres = stations.map((_, i) => i)
 const prefs = {
   station: 0,
-  shuffle: false,
+  mixing: false,
+  genres: allGenres,
+  awake: false,
   time: 'Local',
   weather: 'Auto',
   still: matchMedia('(prefers-reduced-motion: reduce)').matches,
   master: 56,
 }
+// Only the opt-in control can create this entry. A legacy grind-v1 entry
+// was written automatically and does not indicate a choice to remember.
+const storageKey = 'grind-remembered-v2'
+const remember = $('remember')
+remember.checked = false
 try {
-  const saved = JSON.parse(localStorage.getItem('grind-v1'))
-  if (saved) {
+  const saved = JSON.parse(localStorage.getItem(storageKey))
+  if (saved?.remember === true) {
+    remember.checked = true
     for (const key of Object.keys(prefs)) prefs[key] = saved[key] ?? prefs[key]
-    // Fold the old music fader into the single remaining knob without raising playback levels.
-    if (saved.music !== undefined) prefs.master = Math.round((prefs.master * saved.music) / 100)
-    if (saved.musicOn === false) prefs.master = 0
   }
 } catch {}
 if (!Number.isInteger(prefs.station) || !stations[prefs.station]) prefs.station = 0
-function save() {
+prefs.genres = allGenres.filter((i) => Array.isArray(prefs.genres) && prefs.genres.includes(i))
+if (prefs.genres.length < 2) prefs.genres = allGenres
+if (prefs.mixing && !prefs.genres.includes(prefs.station)) prefs.station = prefs.genres[0]
+const currentMix = () => (prefs.mixing ? prefs.genres : [])
+function save(enabling = false) {
+  if (!remember.checked) return
   try {
-    localStorage.setItem('grind-v1', JSON.stringify(prefs))
-  } catch {}
+    // Respect withdrawals in other tabs, including while this tab was asleep.
+    if (!enabling && !localStorage.getItem(storageKey)) {
+      remember.checked = false
+      return
+    }
+    localStorage.setItem(storageKey, JSON.stringify({ remember: true, ...prefs }))
+  } catch {
+    remember.checked = false
+    $('storageError').textContent = 'This browser couldn’t save your settings.'
+    $('storageError').hidden = false
+  }
 }
+remember.onchange = () => {
+  $('storageError').hidden = true
+  if (remember.checked) return save(true)
+  try {
+    localStorage.removeItem(storageKey)
+    localStorage.removeItem('grind-v1')
+  } catch {
+    $('storageError').textContent = 'Couldn’t erase settings. Clear site data in your browser.'
+    $('storageError').hidden = false
+  }
+}
+window.addEventListener('storage', (event) => {
+  if ((!event.key || event.key === storageKey) && !event.newValue) remember.checked = false
+})
 
 let openPanel = null,
   opener
@@ -34,16 +68,20 @@ function panel(id, button) {
   const closing = openPanel === id
   if (openPanel) {
     $(openPanel).hidden = true
-    document
-      .querySelectorAll('[aria-expanded=true]')
-      .forEach((b) => b.setAttribute('aria-expanded', 'false'))
+    document.querySelectorAll('[aria-expanded=true]').forEach((b) => b.setAttribute('aria-expanded', 'false'))
   }
   openPanel = closing ? null : id
   if (openPanel) {
     $(id).hidden = false
-    opener = button
+    if (id === 'editor') editGenres(prefs.genres)
+    opener = id === 'editor' ? $('display') : button
     button.setAttribute('aria-expanded', 'true')
     $(id).querySelector('button').focus({ preventScroll: true })
+    if (id === 'stations') {
+      const list = $('channels')
+      const selected = list.children[prefs.station]
+      list.scrollTop = prefs.mixing ? 0 : selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2
+    }
   }
 }
 document
@@ -144,7 +182,7 @@ let ctx,
 // Decode at the fixed rate of the library so all sample boundaries are exact,
 // including when output hardware uses 44.1 or 48 kHz.
 async function loadRecordings() {
-  const response = await fetch('./assets/instruments.flac')
+  const response = await fetch('./assets/instruments.flac?v=2')
   if (!response.ok) throw new Error('Instrument library unavailable')
   const decoder = new OfflineAudioContext(1, 1, bankRate)
   const buffer = await decoder.decodeAudioData(await response.arrayBuffer())
@@ -164,7 +202,7 @@ async function initialise() {
     ctx.audioWorklet ? ctx.audioWorklet.addModule('./processor.js') : import('./synth.js'),
     Promise.race([loaded, new Promise((resolve) => setTimeout(() => resolve(null), 800))]),
   ])
-  const settings = { bank, volume: prefs.master / 100, shuffle: prefs.shuffle }
+  const settings = { bank, volume: prefs.master / 100, mix: currentMix() }
   if (ctx.audioWorklet) {
     const node = new AudioWorkletNode(ctx, 'radio', {
       outputChannelCount: [2],
@@ -188,28 +226,121 @@ async function initialise() {
     })
   await resumed
 }
-$('play').onclick = async () => {
+// Ask the OS to treat the generated stream as music. Support for background
+// Web Audio varies, so the separate screen lock is opt-in and foreground only.
+let screenLock,
+  requesting = false
+const awake = $('awake')
+awake.checked = prefs.awake
+$('awakeOption').hidden = !navigator.wakeLock
+awake.onchange = () => {
+  prefs.awake = awake.checked
+  save()
+  updateWakeLock()
+}
+const needsLock = () => prefs.awake && playing && !document.hidden
+async function updateWakeLock() {
+  if (!navigator.wakeLock) return
+  const status = $('wakeStatus')
+  status.hidden = !prefs.awake
+  if (!needsLock()) {
+    status.textContent = 'Active only while playing. Uses more battery.'
+    const old = screenLock
+    screenLock = null
+    await old?.release().catch(() => {})
+    return
+  }
+  if (screenLock || requesting) return
+  requesting = true
+  try {
+    const lock = await navigator.wakeLock.request('screen')
+    if (!needsLock()) {
+      await lock.release()
+      return
+    }
+    screenLock = lock
+    status.textContent = 'Screen staying awake while playing.'
+    lock.addEventListener('release', () => {
+      if (screenLock !== lock) return
+      screenLock = null
+      status.textContent = 'Your device released the screen lock.'
+    })
+  } catch {
+    status.textContent = 'Your device couldn’t keep the screen awake.'
+  } finally {
+    requesting = false
+  }
+}
+updateWakeLock()
+function updateMedia() {
+  if (!navigator.mediaSession || !ctx) return
+  try {
+    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: stations[prefs.station].name,
+      artist: prefs.mixing ? 'Daily Grind · My Mix' : 'Daily Grind',
+    })
+  } catch {}
+}
+function showPlayback(active) {
+  playing = active
+  document.body.classList.toggle('playing', playing)
+  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play')
+  $('play').title = (playing ? 'Pause' : 'Play') + ' (space)'
+  updateMedia()
+  updateWakeLock()
+}
+async function playback(active) {
+  if ($('play').disabled || (playing === active && (!active || ctx.state === 'running'))) return
   $('play').disabled = true
   try {
-    if (!ctx) await initialise()
-    else if (!playing) await ctx.resume()
-    else await ctx.suspend()
-    playing = !playing
-    document.body.classList.toggle('playing', playing)
-    $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play')
-    $('play').title = (playing ? 'Pause' : 'Play') + ' (space)'
+    if (active) {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback'
+      } catch {}
+      if (!ctx) await initialise()
+      else await ctx.resume()
+    } else await ctx.suspend()
+    showPlayback(active)
     $('error').hidden = true
   } catch (e) {
     console.error(e)
+    showPlayback(false)
     ctx?.close()
     ctx = null
-    playing = false
+    send = () => {}
     $('error').textContent = 'Audio could not start. Press play to retry.'
     $('error').hidden = false
   } finally {
     $('play').disabled = false
   }
 }
+$('play').onclick = () => playback(!playing)
+document.addEventListener('visibilitychange', () => {
+  updateWakeLock()
+  if (!document.hidden && playing && ctx.state !== 'running') {
+    const current = ctx
+    current.resume().catch(() => {
+      if (current === ctx) showPlayback(false)
+    })
+  }
+})
+if (navigator.mediaSession) {
+  const actions = {
+    play: () => playback(true),
+    pause: () => playback(false),
+    stop: () => playback(false),
+    previoustrack: () => stepStation(-1),
+    nexttrack: () => stepStation(1),
+  }
+  for (const [action, handler] of Object.entries(actions)) {
+    try {
+      navigator.mediaSession.setActionHandler(action, handler)
+    } catch {}
+  }
+}
+
+const choices = []
 for (const [i, station] of stations.entries()) {
   const b = document.createElement('button')
   b.className = 'station'
@@ -217,32 +348,73 @@ for (const [i, station] of stations.entries()) {
   const description = document.createElement('span')
   description.textContent = station.sound
   b.append(description)
-  b.onclick = () => {
-    tune(i)
-    panel(null)
-    $('display').focus()
-  }
+  b.onclick = () => selectStation(i, false)
   $('channels').append(b)
+
+  const option = document.createElement('label')
+  const check = document.createElement('input')
+  check.type = 'checkbox'
+  check.onchange = countChoices
+  choices.push(check)
+  option.append(station.name, check)
+  $('genres').append(option)
 }
 function tune(index, user = true) {
   const changed = prefs.station !== index
   prefs.station = index
   $('channel').textContent = stations[index].name
-  $('display').title = stations[index].name + ' · Choose station'
-  Array.from($('channels').children).forEach((b, i) => b.setAttribute('aria-pressed', index === i))
+  $('mixBadge').hidden = !prefs.mixing
+  $('bars').hidden = prefs.mixing
+  $('myMix').setAttribute('aria-pressed', prefs.mixing)
+  $('mixCount').textContent =
+    prefs.genres.length === stations.length ? 'All genres' : prefs.genres.length + ' genres'
+  const label = (prefs.mixing ? 'My Mix · ' : '') + stations[index].name + ' · Choose station'
+  $('display').title = label
+  $('display').setAttribute('aria-label', label)
+  Array.from($('channels').children).forEach((b, i) =>
+    b.setAttribute('aria-pressed', !prefs.mixing && index === i),
+  )
+  updateMedia()
   if (user && changed) send({ station: index })
   save()
 }
-$('prev').onclick = () => tune((prefs.station + stations.length - 1) % stations.length)
-$('next').onclick = () => tune((prefs.station + 1) % stations.length)
-for (const id of ['shuffle', 'mixShuffle']) {
-  $(id).checked = prefs.shuffle
-  $(id).onchange = () => {
-    $('shuffle').checked = $('mixShuffle').checked = prefs.shuffle = $(id).checked
-    send({ shuffle: prefs.shuffle })
-    save()
-  }
+function selectStation(index, mixing) {
+  prefs.mixing = mixing
+  send({ mix: currentMix() })
+  tune(index)
+  panel(null)
+  $('display').focus()
 }
+function useMix() {
+  const allowed = prefs.genres
+  const index = allowed.includes(prefs.station)
+    ? prefs.station
+    : allowed[Math.floor(Math.random() * allowed.length)]
+  selectStation(index, true)
+}
+function editGenres(indices) {
+  choices.forEach((box, i) => (box.checked = indices.includes(i)))
+  $('genres').scrollTop = 0
+  countChoices()
+}
+function countChoices() {
+  const n = choices.filter((box) => box.checked).length
+  $('applyMix').disabled = n < 2
+  $('applyMix').textContent = n < 2 ? 'Choose at least 2 genres' : 'Use My Mix · ' + n + ' genres'
+}
+$('selectAll').onclick = () => editGenres(allGenres)
+$('clearAll').onclick = () => editGenres([])
+$('myMix').onclick = useMix
+$('applyMix').onclick = () => {
+  prefs.genres = allGenres.filter((i) => choices[i].checked)
+  useMix()
+}
+function stepStation(direction) {
+  const list = prefs.mixing ? prefs.genres : allGenres
+  tune(list[(list.indexOf(prefs.station) + list.length + direction) % list.length])
+}
+$('prev').onclick = () => stepStation(-1)
+$('next').onclick = () => stepStation(1)
 for (const [i, h] of [33, 63, 92, 52, 78, 44, 28].entries()) {
   const bar = document.createElement('i')
   bar.style.setProperty('--level', h + '%')
