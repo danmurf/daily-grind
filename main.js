@@ -1,6 +1,7 @@
 import { bankRate, bankFrames } from './bank.js'
 import { stations } from './stations.js'
-import { updateScene } from './scene.js'
+export { startScene } from './scene.js?v=2'
+import { updateScene } from './scene.js?v=2'
 
 const $ = (id) => document.getElementById(id)
 const prefs = {
@@ -20,6 +21,7 @@ try {
     if (saved.musicOn === false) prefs.master = 0
   }
 } catch {}
+if (!Number.isInteger(prefs.station) || !stations[prefs.station]) prefs.station = 0
 function save() {
   try {
     localStorage.setItem('grind-v1', JSON.stringify(prefs))

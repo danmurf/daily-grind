@@ -7,11 +7,33 @@
     <title>Daily Grind — Café Radio</title>
     <link rel="icon" href="assets/cup.svg" />
     <link rel="preload" href="assets/jersey-10.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="main.js"></script>
+    <style>
+      html { background: #271521; color: #ffedc7 }
+      #opening {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-content: center;
+        justify-items: center; gap: 16px; background: #271521; text-align: center;
+        font: bold 16px/1.4 monospace; padding: 20px;
+      }
+      #opening[hidden], #opening [hidden] { display: none }
+      #opening strong { font: 38px Jersey, monospace; text-shadow: 3px 3px #853f36 }
+      #track { width: min(240px, 75vw); padding: 3px; border: 2px solid #ffcd86; background: #140e19 }
+      #fill { height: 12px; width: 0; background: repeating-linear-gradient(90deg,#ffb458 0 10px,transparent 10px 12px) }
+      #message { color: #ffd59a; font: 15px/1.4 monospace }
+      #retry { background: #ffbf69; color: #271521; padding: 8px 18px; font: bold 16px monospace; cursor: pointer }
+    </style>
   </head>
   <body>
-    <main aria-label="Daily Grind café">
+    <div id="opening">
+      <img src="assets/cup.svg" width="52" height="52" alt="" />
+      <strong>Daily Grind</strong>
+      <div id="track" role="progressbar" aria-label="Opening the café" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><div id="fill"></div></div>
+      <div id="message" role="status">Opening the café…</div>
+      <button id="retry" hidden>Try again</button>
+      <noscript>Enable JavaScript to open the café.</noscript>
+    </div>
+    <img hidden id="customers" src="assets/customers.webp" alt="" />
+    <img hidden id="counter" src="assets/counter.webp" alt="" />
+    <main hidden aria-label="Daily Grind café">
       <div class="pan">
         <div
           class="scene"
@@ -142,5 +164,70 @@
       </div>
       <output id="error" hidden></output>
     </main>
+    <script>
+      // Keep the first paint and recovery controls independent of the CSS and module graph.
+      const byId = id => document.getElementById(id)
+      const retry = byId('retry')
+      retry.onclick = () => location.reload()
+      const slow = setTimeout(() => {
+        byId('message').textContent = 'Still loading…'
+        retry.hidden = false
+      }, 12000)
+
+      function artwork(id) {
+        const image = byId(id)
+        return new Promise(resolve => {
+          let retried = false
+          function finish() {
+            clearTimeout(timer)
+            image.onload = image.onerror = null
+            const available = image.complete && image.naturalWidth > 0
+            if (!available) image.hidden = true
+            resolve(available)
+          }
+          function failed() {
+            if (retried) return finish()
+            retried = true
+            image.src += '?retry=1'
+          }
+          const timer = setTimeout(finish, 30000)
+          image.onload = finish
+          image.onerror = failed
+          if (image.complete) image.naturalWidth ? finish() : failed()
+        })
+      }
+
+      const styles = new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = 'style.css'
+        link.media = 'print'
+        link.onload = () => {
+          link.media = 'all'
+          resolve()
+        }
+        link.onerror = () => reject(new Error('Stylesheet unavailable'))
+        document.head.appendChild(link)
+      })
+      const tasks = [styles, import('./main.js?v=2'), ...['twilight', 'day', 'customers', 'counter'].map(artwork)]
+      let done = 0
+      Promise.all(tasks.map(task => task.then(value => {
+        byId('track').setAttribute('aria-valuenow', ++done)
+        byId('fill').style.width = (100 * done / tasks.length) + '%'
+        return value
+      }))).then(([, app, twilight, day, customers, counter]) => {
+        if (!twilight && !day) throw new Error('Background unavailable')
+        document.querySelector('main').hidden = false
+        app.startScene({ twilight, day, customers, counter })
+        clearTimeout(slow)
+        byId('opening').hidden = true
+      }).catch(error => {
+        clearTimeout(slow)
+        console.error(error)
+        byId('track').hidden = true
+        byId('message').textContent = 'The café couldn’t load. Check your connection and try again.'
+        retry.hidden = false
+      })
+    </script>
   </body>
 </html>

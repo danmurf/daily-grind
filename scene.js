@@ -1,4 +1,4 @@
-import { visitor, createPatrons, customersReady } from './patrons.js'
+import { visitor, createPatrons } from './patrons.js?v=2'
 import { drawOvercast, precipitation } from './weather.js'
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
 const clamp = (n) => Math.min(1, Math.max(0, n))
@@ -21,11 +21,35 @@ function windowClip(ctx) {
 const night = $('tint').getContext('2d')
 let ready = false,
   animationFrame
-// Build a night lighting mask once. Leave the gold windows and lamps lit.
-Promise.all([$('twilight').decode(), $('day').decode(), customersReady]).then(() => {
+let artwork, background
+export function startScene(images) {
+  artwork = images
+  background = images.twilight ? $('twilight') : $('day')
+  if (!images.twilight) $('day').style.opacity = 1
+  centre()
   night.save()
+  try {
+    lightWindows()
+  } catch (error) {
+    // Canvas privacy settings can prevent reading pixels. Keep the other layers running.
+    console.warn('Using simple night lighting', error)
+    night.clearRect(0, 0, w, h)
+    night.fillStyle = '#090c3099'
+    night.fillRect(0, 0, w, h)
+    artwork.customers = false
+    artwork.noMask = true
+  } finally {
+    night.restore()
+  }
+  ready = true
+  paint(0)
+  if (!still) animationFrame = requestAnimationFrame(frame)
+}
+
+// Build a night lighting mask once. Leave the gold windows and lamps lit.
+function lightWindows() {
   windowClip(night)
-  night.drawImage($('twilight'), 0, 0, w, h)
+  night.drawImage(background, 0, 0, w, h)
   const pixels = night.getImageData(0, 0, w, h)
   const p = pixels.data
   for (let i = 0; i < p.length; i += 4) {
@@ -43,10 +67,7 @@ Promise.all([$('twilight').decode(), $('day').decode(), customersReady]).then(()
     p[i + 3] = (1 - glow) * Math.round(130 + sky * 86)
   }
   night.putImageData(pixels, 0, 0)
-  night.restore()
-  ready = true
-  if (still) paint(last / 1000)
-})
+}
 let sky = 'Clear',
   dark = 0,
   daylight = 0,
@@ -304,13 +325,12 @@ function makeCoffee(u, task) {
   c.rotate(nod)
   c.translate(-68, -448)
   c.clip(new Path2D('M42 401L59 387H104L120 418V436L103 441L97 456L76 457L45 439Z'))
-  c.drawImage($('twilight'), 0, 0, w, h)
+  c.drawImage(background, 0, 0, w, h)
   c.restore()
 }
 // Espresso station. Hide the original figure behind the empty counter and
 // articulate the head, apron and sleeve independently while walking.
-const counter = new Image()
-counter.src = './assets/counter.webp'
+const counter = $('counter')
 const outline = new Path2D('M0 386H122V439L107 463L106 520L147 534V564H99V606H0Z')
 const apron = new Path2D(
   'M0 517L8 486L13 468L43 453L49 446L62 440L75 452L84 463L94 473L92 518L80 554L89 605H13L17 556L0 546Z',
@@ -330,7 +350,7 @@ function barista(t) {
     makeCoffee(phase - [4, 41, 89][job], job)
     return
   }
-  if (!counter.naturalWidth) return
+  if (!artwork.counter) return
   const start = visit === 1 ? 18 : 61,
     end = visit === 1 ? 34 : 80
   const exit = phase < start + 3
@@ -351,7 +371,7 @@ function barista(t) {
   const draw = (path) => {
     c.save()
     c.clip(path)
-    c.drawImage($('twilight'), 0, 0, w, h)
+    c.drawImage(background, 0, 0, w, h)
     c.restore()
   }
   // Turn towards the side room and swing the near arm from the shoulder.
@@ -404,8 +424,8 @@ function breathing(t) {
     c.save()
     c.translate(x, -y)
     c.clip(area)
-    c.drawImage($('twilight'), 0, 0, w, h)
-    if (daylight > 0.01) {
+    c.drawImage(background, 0, 0, w, h)
+    if (artwork.day && daylight > 0.01) {
       c.globalAlpha = daylight
       c.drawImage($('day'), 0, 0, w, h)
     }
@@ -443,7 +463,7 @@ function paint(t) {
   c.clearRect(0, 0, w, h)
   c.save()
   windowClip(c)
-  drawOvercast(c, t, storm, dark, sky === 'Rain')
+  if (artwork.day && artwork.twilight && !artwork.noMask) drawOvercast(c, t, storm, dark, sky === 'Rain')
   if (dark > 0.05 && sky === 'Clear') {
     for (const [x, y, p] of stars) {
       c.globalAlpha = dark * (0.48 + 0.31 * Math.sin(p + t * 0.75))
@@ -451,13 +471,13 @@ function paint(t) {
     }
   }
   c.globalAlpha = 1
-  street(t)
+  if (artwork.customers) street(t)
   precipitation(c, t, sky)
   c.restore()
   steam(247, 706, t, 0.46, 108)
   barista(t)
   breathing(t)
-  patrons(c, t)
+  if (artwork.customers) patrons(c, t)
 }
 function frame(ms) {
   if (still) return
@@ -469,18 +489,17 @@ function frame(ms) {
   storm += Math.sign(target - storm) * Math.min(dt / 1400, Math.abs(target - storm))
   paint(ms / 1000)
 }
-animationFrame = requestAnimationFrame(frame)
 
 export function updateScene(hour, weather, reduce) {
   sky = weather
   daylight = ease((hour - 5.75) / 2.45) * ease((18.45 - hour) / 2.35)
   dark = Math.max(ease((5.85 - hour) / 1.8), ease((hour - 18.5) / 2.2))
-  $('day').style.opacity = daylight
+  $('day').style.opacity = artwork && !artwork.twilight ? 1 : daylight
   $('tint').style.opacity = dark
   if (reduce || still) {
     still = reduce
     cancelAnimationFrame(animationFrame)
-    if (!still) animationFrame = requestAnimationFrame(frame)
+    if (ready && !still) animationFrame = requestAnimationFrame(frame)
     else {
       storm = sky === 'Clear' ? 0 : 1
       if (ready) paint(last / 1000)
@@ -492,4 +511,3 @@ function centre() {
   pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2
 }
 window.addEventListener('resize', centre)
-centre()

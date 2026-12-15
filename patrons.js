@@ -121,9 +121,7 @@ const portraits = [
   [887, 948, 812, 956, 841, 183, 4, 0],
   [1253, 1309, 829, 1321, 857, 166, 3, 0],
 ]
-const customers = new Image()
-customers.src = './assets/customers.webp'
-export const customersReady = customers.decode()
+const customers = document.getElementById('customers')
 const recent = []
 const indoors = new Set()
 function customer(street = false, previous) {
