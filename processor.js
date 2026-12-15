@@ -1,4 +1,4 @@
-import { Synth } from './synth.js'
+import { Synth } from './synth.js?v=4'
 
 class Radio extends AudioWorkletProcessor {
   constructor({ processorOptions }) {

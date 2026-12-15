@@ -1,5 +1,5 @@
-import { bankRate, recordings } from './bank.js'
-import { Score } from './score.js'
+import { bankRate, recordings } from './bank.js?v=4'
+import { Score } from './score.js?v=4'
 
 // Unison oscillators use two harmonic tables per instrument. Upper partials
 // decay independently of the fundamental, like a plucked or struck string.

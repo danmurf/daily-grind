@@ -222,7 +222,7 @@
       const styles = new Promise((resolve, reject) => {
         const link = document.createElement('link')
         link.rel = 'stylesheet'
-        link.href = 'style.css'
+        link.href = 'style.css?v=4'
         link.media = 'print'
         link.onload = () => {
           link.media = 'all'
@@ -231,7 +231,7 @@
         link.onerror = () => reject(new Error('Stylesheet unavailable'))
         document.head.appendChild(link)
       })
-      const tasks = [styles, import('./main.js?v=3'), ...['twilight', 'day', 'customers', 'counter'].map(artwork)]
+      const tasks = [styles, import('./main.js?v=4'), ...['twilight', 'day', 'customers', 'counter'].map(artwork)]
       let done = 0
       Promise.all(tasks.map(task => task.then(value => {
         byId('track').setAttribute('aria-valuenow', ++done)

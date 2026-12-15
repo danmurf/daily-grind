@@ -1,4 +1,4 @@
-import { stations } from './stations.js'
+import { stations } from './stations.js?v=4'
 
 const choose = (a) => a[Math.floor(Math.random() * a.length)]
 const vary = (span = 0.09) => 1 + (Math.random() * 2 - 1) * span

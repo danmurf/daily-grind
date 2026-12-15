@@ -1,7 +1,7 @@
-import { bankRate, bankFrames } from './bank.js'
-import { stations } from './stations.js'
-export { startScene } from './scene.js?v=2'
-import { updateScene } from './scene.js?v=2'
+import { bankRate, bankFrames } from './bank.js?v=4'
+import { stations } from './stations.js?v=4'
+export { startScene } from './scene.js?v=4'
+import { updateScene } from './scene.js?v=4'
 
 const $ = (id) => document.getElementById(id)
 const allGenres = stations.map((_, i) => i)
@@ -199,7 +199,7 @@ async function initialise() {
   // Give recordings a chance to play from the first note. On slow connections
   // the synthesiser starts after a short wait and the bank joins when ready.
   const [module, bank] = await Promise.all([
-    ctx.audioWorklet ? ctx.audioWorklet.addModule('./processor.js') : import('./synth.js'),
+    ctx.audioWorklet ? ctx.audioWorklet.addModule('./processor.js?v=4') : import('./synth.js?v=4'),
     Promise.race([loaded, new Promise((resolve) => setTimeout(() => resolve(null), 800))]),
   ])
   const settings = { bank, volume: prefs.master / 100, mix: currentMix() }

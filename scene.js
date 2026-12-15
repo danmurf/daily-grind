@@ -1,5 +1,5 @@
-import { visitor, createPatrons } from './patrons.js?v=2'
-import { drawOvercast, precipitation } from './weather.js'
+import { visitor, createPatrons } from './patrons.js?v=4'
+import { drawOvercast, precipitation } from './weather.js?v=4'
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
 const clamp = (n) => Math.min(1, Math.max(0, n))
 const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x))
